@@ -1,0 +1,20 @@
+# Sandbox for this repo. From the repo root:
+#   sbx env plan sandbox     # preview
+#   sbx env run sandbox      # create if needed, then start the coding agent
+#   sbx env rm sandbox       # remove
+schemaVersion: "1"
+name: harness
+agent: claude
+kits:
+    - ./kit
+# The agent works on a private clone; fetch its work with `git fetch sandbox-harness`.
+workspace:
+    path: ..
+    clone: true
+sandboxOptions:
+    cpus: 4
+    memory: 8g
+ports:
+    - sandbox: 3000
+      host: 3000
+      hostIP: 127.0.0.1
