@@ -1,0 +1,6 @@
+Sandboxes let an agent work without asking permission for every command.
+A good sandbox keeps the agent inside the project, keeps secrets outside the sandbox,
+and only lets network traffic reach the places the work actually needs.
+
+The agent should still be able to install packages, run tests and start a dev server.
+When the work is done, you review the changes before anything runs on your own machine.

@@ -1,0 +1,14 @@
+{
+  "name": "sandbox-probe",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Zero-dependency probe that reports what an agent sandbox lets a process read, write and reach",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "probe": "NODE_USE_ENV_PROXY=1 node src/probe.ts",
+    "probe:json": "NODE_USE_ENV_PROXY=1 node src/probe.ts --json"
+  }
+}
