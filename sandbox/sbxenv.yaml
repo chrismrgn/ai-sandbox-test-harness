@@ -7,6 +7,7 @@ name: harness
 agent: claude
 kits:
     - ./kit
+    - ./docker-kit
 # The agent works on a private clone; fetch its work with `git fetch sandbox-harness`.
 workspace:
     path: ..
@@ -14,7 +15,35 @@ workspace:
 sandboxOptions:
     cpus: 4
     memory: 8g
+    # Only this project's skills; the Mac's shared skill store is not mounted.
+    skills: "off"
+# The project's agent skills, as plain files in sandbox/skills/, mounted
+# read-only: the agent can use them but not change them.
+additionalWorkspaces:
+    - path: ./skills
+      target: /home/agent/.claude/skills
+      readOnly: true
 ports:
     - sandbox: 3000
       host: 3000
       hostIP: 127.0.0.1
+# GitHub: one-hour tokens for the agent-bot App, minted on the host by each
+# developer's helper and injected by the proxy. The sandbox only sees a placeholder.
+secrets:
+    github:
+        command: "$HOME/.config/agent-bot/bin/agent-bot-token chrismrgn/ai-sandbox-test-harness"
+# Runs on the host before the sandbox is created: refuse to start on a
+# machine whose sbx settings would weaken the sandbox.
+lifecycle:
+    initialize:
+        - name: preflight
+          timeout: 60s
+          command: |
+              set -e
+              fail() { echo "PREFLIGHT FAILED: $1" >&2; exit 1; }
+              sbx version | grep -qE 'v0\.(5[6-9]|[6-9][0-9])\.' || fail "sbx 0.56 or newer required (brew upgrade docker/tap/sbx)"
+              [ "$(sbx settings get ssh.agentForwardingEnabled)" = false ] || fail "turn off SSH agent forwarding: sbx settings set ssh.agentForwardingEnabled false && sbx daemon restart"
+              [ "$(sbx settings get telemetry.disabled)" = true ] || fail "turn off telemetry: sbx settings set telemetry.disabled true && sbx daemon restart"
+              sbx policy check network example.com 2>&1 | grep -q 'default deny' || fail "global network policy must be deny-all: sbx policy reset --force && sbx policy init deny-all"
+              [ -x "$HOME/.config/agent-bot/bin/agent-bot-token" ] || fail "missing GitHub token helper at ~/.config/agent-bot/bin/agent-bot-token (see sandbox/README.md)"
+              echo "preflight ok"

@@ -1,12 +1,13 @@
 # syntax=docker/sandbox-kit:3
 #
 # Project baseline for this repo's sandboxes: Node 24 and pnpm, the npm
-# registry at runtime, and the agent vendor's connector proxy blocked. Add it to
-# any agent with `kits: [./kit]` in sbxenv.yaml or `--kit ./sandbox/kit`.
+# registry, this repo on GitHub (and nothing else there), the agent vendor's
+# connector proxy blocked. Add it to any agent
+# with `kits: [./kit]` in sbxenv.yaml or `--kit ./sandbox/kit`.
 schemaVersion: "3"
 kind: mixin
-displayName: Node 24 and pnpm baseline
-description: Node.js 24 with pnpm via Corepack, npm registry access, vendor connector proxy blocked
+displayName: Project baseline (Node 24, pnpm, GitHub repo)
+description: Node.js 24 with pnpm, npm registry, this GitHub repo only, vendor connector proxy blocked
 provides: ["node@24.24.0", "pnpm@12.28.0"]
 capabilities:
     - type: com.docker.sandbox/network-policy@2
@@ -16,13 +17,26 @@ capabilities:
               allow:
                   - nodejs.org:443
                   - registry.npmjs.org:443
-          # While the agent runs: packages only. Agent kits add their own API hosts.
+          # While the agent runs.
           runtime:
               allow:
                   - registry.npmjs.org:443
+                  # Git over HTTPS for this repo only (clone, fetch, push).
+                  - hosts: [github.com]
+                    methods: [GET, POST]
+                    paths: ["/chrismrgn/ai-sandbox-test-harness.git/**"]
+                  # REST API for this repo only (pull requests, comments).
+                  - hosts: [api.github.com]
+                    methods: [ANY]
+                    paths: ["/repos/chrismrgn/ai-sandbox-test-harness/**"]
+                  # GraphQL (gh pr create). Not path-limited; the injected
+                  # App token only covers this repo.
+                  - hosts: [api.github.com]
+                    methods: [POST]
+                    paths: ["/graphql"]
               deny:
-                  # The vendor connector proxy (mail, documents, calendars). A deny
-                  # here wins over the agent kit's allow.
+                  # The vendor connector proxy (mail, documents, calendars).
+                  # A deny here wins over the agent kit's allow.
                   - mcp-proxy.anthropic.com
     - type: com.docker.sandbox/lifecycle@1
       config:
@@ -53,5 +67,9 @@ capabilities:
                     cd "$HOME"
                     COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack install --global pnpm@12.28.0
                     pnpm --version
+                    # The sandbox may reset origin to the host's SSH URL on start;
+                    # SSH is blocked, so always talk to GitHub over HTTPS.
+                    git config --global url."https://github.com/".insteadOf "git@github.com:"
+                    git config --global --add url."https://github.com/".insteadOf "ssh://git@github.com/"
                 user: "1000"
-                description: Pre-fetch pnpm 12.28.0 for the agent user
+                description: Pre-fetch pnpm 12.28.0 and route GitHub git traffic over HTTPS

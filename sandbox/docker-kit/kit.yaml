@@ -1,0 +1,17 @@
+# syntax=docker/sandbox-kit:3
+#
+# Docker Hub image pulls for sandboxes that run Docker inside. The sandbox has
+# its own Docker engine; this only opens the registry hosts.
+schemaVersion: "3"
+kind: mixin
+displayName: Docker Hub pulls
+description: Allow pulling images from Docker Hub
+capabilities:
+    - type: com.docker.sandbox/network-policy@2
+      config:
+          runtime:
+              allow:
+                  - registry-1.docker.io:443
+                  - auth.docker.io:443
+                  - production.cloudflare.docker.com:443
+                  - production.cloudfront.docker.com:443

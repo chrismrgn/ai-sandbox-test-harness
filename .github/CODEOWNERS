@@ -1,0 +1,3 @@
+# Sandbox config and CI decide what agents can do; changes need the owner's review.
+/sandbox/ @chrismrgn
+/.github/ @chrismrgn
